@@ -287,20 +287,20 @@ const generateFromImage = async (req, res) => {
 
     let questions = [];
 
-    // Regenerate questions until the length is greater than 0
-    while (questions.length === 0) {
-      console.log("image.path", imagePath);
-      console.log("image.mimeType", mimeType);
-      const response = await runImage(imagePath, mimeType, promptText);
-      console.log("response", response);
+    let attempts = 0;
+    const MAX_ATTEMPTS = 3;
 
+    while (questions.length === 0 && attempts < MAX_ATTEMPTS) {
+      attempts++;
+
+      const response = await run(testPrompt);
       questions = parseGeminiResponse(response);
+    }
 
-      if (questions.length > 0) {
-        await fs.unlink(file.path)
-        break;
-      }
-      console.log("Questions were not generated. Retrying...");
+    if (questions.length === 0) {
+      return res.status(502).json({
+        message: "Unable to generate questions. Please try again."
+      });
     }
 
 
